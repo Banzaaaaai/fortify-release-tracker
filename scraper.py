@@ -119,20 +119,18 @@ def fetch_index() -> list[dict]:
             link_tag = cells[0].find("a")
             if not link_tag:
                 continue
-            title = link_tag.get_text(strip=True)
-            href  = link_tag.get("href", "")
-            # Only release-notes rows
-            if "Release Notes" not in title and "rn-" not in href.lower():
-                continue
-            # Extract version from title or URL
-            m = VERSION_RE.search(title) or VERSION_RE.search(href)
+            # Link text is just the version number, e.g. "26.2"
+            link_text = link_tag.get_text(strip=True)
+            href      = str(link_tag.get("href", ""))
+            # Extract version from link text or href slug
+            m = VERSION_RE.search(link_text) or VERSION_RE.search(href)
             if not m:
                 continue
             ver = m.group(1)
             last_update = cells[2].get_text(strip=True) if len(cells) > 2 else ""
             releases.append({
                 "version":    ver,
-                "title":      title,
+                "title":      f"OpenText Core Application Security (Fortify on Demand) {ver} Release Notes",
                 "index_url":  index_url_for_version(ver),
                 "pdf_url":    pdf_url_for_version(ver),
                 "last_update": last_update,
@@ -182,32 +180,38 @@ def parse_pdf_sections(text: str) -> dict:
     # Engine / rulepack version lines
     for line in text.splitlines():
         line = line.strip()
-        m_sast = re.search(r"OpenText\s+SAST.*?(\d+\.\d+\.\d+)", line, re.I)
+        m_sast = re.search(r"OpenText\s+(?:SAST|Static\s+Application).*?(\d+\.\d+\.\d+)", line, re.I)
         m_rule = re.search(r"Security Content\s+(\d+\.\d+(?:\.\d+)?)", line, re.I)
         if m_sast and not sast_engine:
             sast_engine = m_sast.group(1)
         if m_rule and not rulepack:
             rulepack = m_rule.group(1)
 
-    # Section-aware bullet extraction
+    # Section-aware bullet extraction.
+    # Only switch sections on real numbered headings (e.g. "1.3. New features"),
+    # not on TOC entries ("1.3. New features 4") or prose that happens to contain keywords.
     section = None
     for line in text.splitlines():
         stripped = line.strip()
         lower    = stripped.lower()
-        if re.match(r"1\.3\.", stripped) or "new features" in lower:
-            section = "features"
-        elif re.match(r"1\.4\.", stripped) or "bug fix" in lower or "fixed" in lower:
-            section = "bugs"
-        elif re.match(r"1\.5\.", stripped) or "known issue" in lower:
-            section = "known"
-        elif re.match(r"1\.\d+\.", stripped):
-            section = None   # new section we don't track
+        # Real section heading: starts with "1.N." and does NOT end with a bare page number
+        if re.match(r"1\.\d+\.", stripped) and not re.search(r"\s+\d+$", stripped):
+            if "new feature" in lower:
+                section = "features"
+            elif "bug fix" in lower or "fixed issue" in lower:
+                section = "bugs"
+            elif "known issue" in lower:
+                section = "known"
+            else:
+                section = None   # untracked section (intro, engine details, etc.)
 
-        if section and len(stripped) > 20 and not re.match(r"1\.\d", stripped):
+        if section and len(stripped) > 10 and not re.match(r"1\.\d", stripped):
             if "core application security" in lower:
                 continue   # footer line
             if "this pdf was generated" in lower:
                 continue
+            if lower.startswith("for more information"):
+                continue   # cross-reference line
             if section == "features":
                 features.append(stripped)
             elif section == "bugs":
