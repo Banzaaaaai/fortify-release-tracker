@@ -1,0 +1,82 @@
+{
+  "26.2": {
+    "version": "26.2",
+    "title": "OpenText Core Application Security (Fortify on Demand) 26.2 Release Notes",
+    "pdf_url": "https://www.microfocus.com/documentation/fortify-on-demand/262/core-appsec-rn-26.2-en.pdf",
+    "index_url": "https://www.microfocus.com/documentation/fortify-on-demand/262/",
+    "last_update": "04/2026",
+    "date_iso": "2026-04",
+    "release_type": "MAJOR",
+    "sast_engine": "26.1.0",
+    "rulepack": "26.1.0",
+    "features": [
+      "AI-powered SAST (12 additional languages)",
+      "Remediation dashboard enhancements (6 new charts)",
+      "2FA-secured DAST scanning",
+      "SCIM integration support (SCIM 2.0)",
+      "SCIM integration with SSO",
+      "DAST Site Tree availability for manual scans",
+      "Grouped manual and automated DAST results",
+      "Security standards: DISA STIG 6.4, CWE TOP 25 2025, OWASP TOP 10 2025, OWASP Top 10 LLM 2025",
+      "New API key role: Manage Users"
+    ],
+    "bug_fixes": [],
+    "known_issues": []
+  },
+  "26.1": {
+    "version": "26.1",
+    "title": "OpenText Core Application Security (Fortify on Demand) 26.1 Release Notes",
+    "pdf_url": "https://www.microfocus.com/documentation/fortify-on-demand/261/core-appsec-rn-26.1-en.pdf",
+    "index_url": "https://www.microfocus.com/documentation/fortify-on-demand/261/",
+    "last_update": "01/2026",
+    "date_iso": "2026-01",
+    "release_type": "MAJOR",
+    "sast_engine": "25.4.0",
+    "rulepack": "25.4",
+    "features": [
+      "SARIF import support",
+      "SPDX SBOMs from Debricked scan results",
+      "Support for adding custom attributes to scans",
+      "Dashboard filtering by custom attributes",
+      "Support for OWASP ASVS 5.0",
+      "Remediation grace period information on Issues page",
+      "Auditor status during issue suppression",
+      "Audit filters for open-source issues by file location",
+      "API updates: SARIF import endpoint, SBOM SPDX format, user details"
+    ],
+    "bug_fixes": [
+      "Release owners no longer receive system emails on scan completion"
+    ],
+    "known_issues": [
+      "PDF cross-reference links do not navigate correctly"
+    ]
+  },
+  "25.4": {
+    "version": "25.4",
+    "title": "OpenText Core Application Security (Fortify on Demand) 25.4 Release Notes",
+    "pdf_url": "https://www.microfocus.com/documentation/fortify-on-demand/254/core-appsec-rn-25.4-en.pdf",
+    "index_url": "https://www.microfocus.com/documentation/fortify-on-demand/254/",
+    "last_update": "10/2025",
+    "date_iso": "2025-10",
+    "release_type": "MAJOR",
+    "sast_engine": null,
+    "rulepack": null,
+    "features": [],
+    "bug_fixes": [],
+    "known_issues": []
+  },
+  "25.3": {
+    "version": "25.3",
+    "title": "OpenText Core Application Security (Fortify on Demand) 25.3 Release Notes",
+    "pdf_url": "https://www.microfocus.com/documentation/fortify-on-demand/253/core-appsec-rn-25.3-en.pdf",
+    "index_url": "https://www.microfocus.com/documentation/fortify-on-demand/253/",
+    "last_update": "08/2025",
+    "date_iso": "2025-08",
+    "release_type": "MAJOR",
+    "sast_engine": null,
+    "rulepack": null,
+    "features": [],
+    "bug_fixes": [],
+    "known_issues": []
+  }
+}

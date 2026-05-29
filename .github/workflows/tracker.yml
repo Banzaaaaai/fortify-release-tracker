@@ -1,0 +1,48 @@
+name: Fortify Release Tracker
+
+on:
+  schedule:
+    # 25 7 * * * = 09:25 Madrid (CEST, UTC+2) — patched by dst_adjuster.yml at DST transitions
+    - cron: "25 7 * * *"
+  workflow_dispatch:
+    inputs:
+      force_notify:
+        description: "Send email even if no new releases (true/false)"
+        required: false
+        default: "false"
+
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run scraper
+        env:
+          SMTP_HOST:     ${{ secrets.SMTP_HOST }}
+          SMTP_PORT:     ${{ secrets.SMTP_PORT }}
+          SMTP_USER:     ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_TO:      ${{ secrets.EMAIL_TO }}
+          FORCE_NOTIFY:  ${{ github.event.inputs.force_notify || 'false' }}
+        run: python scraper.py
+
+      - name: Commit updated snapshot
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add snapshot.json
+          git diff --cached --quiet || git commit -m "chore: update snapshot [skip ci]"
+          git push

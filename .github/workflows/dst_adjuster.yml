@@ -1,0 +1,85 @@
+name: DST Schedule Adjuster
+
+on:
+  schedule:
+    # Every Sunday during last week of March (24-31) at 01:50 UTC
+    - cron: "50 1 24-31 3 0"
+    # Every Sunday during last week of October (24-31) at 01:50 UTC
+    - cron: "50 1 24-31 10 0"
+  workflow_dispatch:
+    inputs:
+      force_offset:
+        description: "Force UTC offset: 1 = CET (winter), 2 = CEST (summer)"
+        required: false
+        default: ""
+
+jobs:
+  adjust:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GH_PAT }}
+
+      - name: Compute correct UTC offset for Madrid
+        id: dst
+        run: |
+          python3 - <<'EOF'
+          import datetime, sys
+
+          def last_sunday(year, month):
+              # Find the last Sunday of a given month
+              d = datetime.date(year, month, 31 if month in [1,3,5,7,8,10,12] else 30)
+              while d.month != month:
+                  d -= datetime.timedelta(days=1)
+              while d.weekday() != 6:   # 6 = Sunday
+                  d -= datetime.timedelta(days=1)
+              return d
+
+          force = "${{ github.event.inputs.force_offset }}".strip()
+          if force == "1":
+              offset = 1
+          elif force == "2":
+              offset = 2
+          else:
+              today = datetime.date.today()
+              year  = today.year
+              spring_forward = last_sunday(year, 3)   # last Sun of March
+              fall_back      = last_sunday(year, 10)  # last Sun of October
+              if spring_forward <= today < fall_back:
+                  offset = 2   # CEST
+              else:
+                  offset = 1   # CET
+
+          cron_hour = 7 if offset == 2 else 8
+          label     = "CEST UTC+2" if offset == 2 else "CET UTC+1"
+          print(f"Offset={offset}  Hour={cron_hour}  ({label})")
+          with open("dst_output.env", "w") as f:
+              f.write(f"CRON_HOUR={cron_hour}\n")
+              f.write(f"OFFSET_LABEL={label}\n")
+          EOF
+          source dst_output.env
+          echo "cron_hour=${CRON_HOUR}" >> $GITHUB_OUTPUT
+          echo "label=${OFFSET_LABEL}"  >> $GITHUB_OUTPUT
+
+      - name: Patch cron in tracker.yml
+        run: |
+          HOUR=${{ steps.dst.outputs.cron_hour }}
+          LABEL="${{ steps.dst.outputs.label }}"
+          sed -i "s/- cron: \"25 [0-9]* \* \* \*\"/- cron: \"25 ${HOUR} * * *\"/" \
+              .github/workflows/tracker.yml
+          echo "Patched cron to: 25 ${HOUR} * * *  (${LABEL})"
+
+      - name: Commit and push updated schedule
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .github/workflows/tracker.yml
+          LABEL="${{ steps.dst.outputs.label }}"
+          git diff --cached --quiet || \
+            git commit -m "chore: adjust cron to ${LABEL} (09:25 Madrid)"
+          git push
